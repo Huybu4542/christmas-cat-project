@@ -3,27 +3,33 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#15191f">
-  <title>Merry Christmas - Winter Cat</title>
+  <meta name="theme-color" content="#102522">
+  <title>Chúc Mừng Năm Mới - Winter Cat</title>
   <link rel="stylesheet" href="styles.css">
   <script src="app.js" defer></script>
 </head>
 <body>
-  <main class="window" aria-label="Merry Christmas - Winter Cat">
+  <main class="window" aria-label="Miu chúc mừng năm mới">
     <canvas id="scene" width="1125" height="684"
-            aria-label="Cảnh Giáng Sinh dạng ký tự với mèo, cây thông, tuyết và đèn màu">
+            aria-label="Cảnh mùa đông với mèo, cây thông, tuyết và đèn màu">
       Trình duyệt của bạn không hỗ trợ canvas.
     </canvas>
     <audio id="background-music" src="music.mp3" preload="none" loop></audio>
 
     <section class="welcome-layer" id="welcome-layer" aria-labelledby="welcome-title">
       <form class="welcome-card" id="welcome-form">
-        <h1 id="welcome-title">MERRY CHRISTMAS</h1>
-        <p>Chúc một mùa Giáng Sinh an lành!</p>
-        <label class="sr-only" for="guest-name">Tên của bạn</label>
-        <input id="guest-name" name="name" type="text" maxlength="24"
-               value="Tên của bạn" autocomplete="given-name">
-        <button type="submit">BẮT ĐẦU</button>
+        <div class="welcome-ornament" aria-hidden="true"><span>✦</span><span>❄</span><span>✦</span></div>
+        <p class="welcome-kicker">ĐÊM ĐÔNG CÙNG MIU</p>
+        <h1 id="welcome-title"><span>Chúc Mừng</span><span>Năm Mới</span></h1>
+        <p class="welcome-copy">Nhập tên để Miu gửi bạn lời chúc đầu năm thật ấm áp.</p>
+        <label class="welcome-label" for="guest-name">Tên bạn là gì?</label>
+        <div class="name-field">
+          <span class="name-icon" aria-hidden="true">✧</span>
+          <input id="guest-name" name="name" type="text" maxlength="24"
+                 placeholder="Nhập tên của bạn" autocomplete="given-name">
+        </div>
+        <button type="submit"><span>NHẬN LỜI CHÚC</span><span aria-hidden="true">✦</span></button>
+        <p class="welcome-note">Một năm mới bình an, rực rỡ và đầy những cái meow~</p>
       </form>
     </section>
 

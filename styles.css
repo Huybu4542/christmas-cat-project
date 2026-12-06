@@ -4,24 +4,25 @@
 
 html,
 body {
+  width: 100%;
+  height: 100%;
   min-width: 320px;
   min-height: 100%;
   margin: 0;
 }
 
 body {
-  display: grid;
-  min-height: 100vh;
-  place-items: center;
-  overflow: auto;
-  padding: 12px;
-  background: #03050b;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  background: #10191a;
 }
 
 .window {
   position: relative;
-  width: min(1125px, calc(100vw - 24px), calc((100vh - 24px) * 1125 / 684));
-  aspect-ratio: 1125 / 684;
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
   overflow: hidden;
   background: #15191f;
 }
@@ -39,95 +40,172 @@ body {
   inset: 0;
   display: grid;
   place-items: center;
+  padding: 20px;
+  background: radial-gradient(ellipse at center, rgba(5, 14, 17, .18), rgba(5, 14, 17, .48));
   pointer-events: none;
 }
 
 .welcome-card {
-  position: absolute;
-  top: 29.97%;
-  left: 29.33%;
-  display: block;
-  width: 41.34%;
-  height: 41.67%;
-  padding: 0;
-  color: #e5f3ff;
-  background: #1b2b43;
-  border: 3px solid #b9ddff;
-  border-radius: 2px;
-  box-shadow: 0 12px 48px rgba(0, 0, 0, .35);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: min(92vw, 480px);
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  padding: clamp(24px, 4vw, 38px) clamp(24px, 5vw, 48px);
+  color: #f9f3e7;
+  background: linear-gradient(145deg, rgba(19, 51, 44, .96), rgba(17, 29, 34, .97));
+  border: 1px solid rgba(243, 207, 135, .72);
+  border-radius: 26px;
+  box-shadow: 0 28px 90px rgba(0, 0, 0, .58), inset 0 1px rgba(255, 255, 255, .12);
+  text-align: center;
   pointer-events: auto;
+  animation: welcome-appear 520ms cubic-bezier(.2, .8, .2, 1) both;
+}
+
+.welcome-card::before {
+  position: absolute;
+  inset: 8px;
+  border: 1px solid rgba(255, 232, 183, .16);
+  border-radius: 19px;
+  content: "";
+  pointer-events: none;
+}
+
+.welcome-ornament {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-bottom: 12px;
+  color: #f1cf82;
+  font: 22px/1 "Segoe UI Symbol", "Segoe UI", sans-serif;
+}
+
+.welcome-ornament span:nth-child(2) {
+  color: #f8f4e8;
+  font-size: 15px;
+}
+
+.welcome-kicker {
+  margin: 0 0 12px;
+  color: #e8cb8e;
+  font: 700 11px/1.4 "Segoe UI", sans-serif;
+  letter-spacing: .24em;
 }
 
 .welcome-card h1 {
-  position: absolute;
-  top: 15.8%;
-  right: 4px;
-  left: 4px;
   margin: 0;
-  color: #fff0bd;
-  font: 700 clamp(18px, 3.3vw, 37px)/1.15 "Segoe UI", sans-serif;
-  text-align: center;
-  transform: translateY(-50%);
+  color: #fff0cd;
+  font: 700 clamp(38px, 5.2vw, 52px)/.98 Georgia, "Times New Roman", serif;
+  letter-spacing: .01em;
+  text-shadow: 0 3px 22px rgba(241, 199, 110, .18);
 }
 
-.welcome-card p {
-  position: absolute;
-  top: 30.5%;
-  right: 4px;
-  left: 4px;
-  margin: 0;
-  color: #e5f3ff;
-  font: clamp(10px, 1.55vw, 17px)/1.35 "Segoe UI", sans-serif;
-  text-align: center;
-  transform: translateY(-50%);
+.welcome-card h1 span {
+  display: block;
+}
+
+.welcome-copy {
+  max-width: 31ch;
+  margin: 14px 0 24px;
+  color: #d7e2dc;
+  font: 15px/1.5 "Segoe UI", sans-serif;
+}
+
+.welcome-label {
+  align-self: stretch;
+  margin-bottom: 8px;
+  color: #f0d99e;
+  font: 600 13px/1.4 "Segoe UI", sans-serif;
+  text-align: left;
+}
+
+.name-field {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  height: 54px;
+  padding: 0 15px;
+  background: rgba(5, 16, 18, .58);
+  border: 1px solid rgba(255, 240, 203, .25);
+  border-radius: 14px;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.name-field:focus-within {
+  border-color: #efcf83;
+  box-shadow: 0 0 0 3px rgba(239, 207, 131, .15);
+}
+
+.name-icon {
+  color: #edcc7f;
+  font: 25px/1 "Segoe UI Symbol", "Segoe UI", sans-serif;
 }
 
 .welcome-card input {
-  position: absolute;
-  top: 50.9%;
-  left: 50%;
-  width: 53%;
-  height: 12%;
-  min-height: 0;
-  padding: 0 10px;
-  color: #243047;
-  background: #f4f8ff;
+  flex: 1;
+  width: 0;
+  height: 100%;
+  padding: 0;
+  color: #fff9eb;
+  background: transparent;
   border: 0;
-  border-radius: 2px;
-  font: clamp(12px, 1.79vw, 20px) "Segoe UI", sans-serif;
-  text-align: center;
-  outline: 2px solid transparent;
-  transform: translate(-50%, -50%);
+  font: 16px "Segoe UI", sans-serif;
+  outline: 0;
 }
 
-.welcome-card input:focus {
-  outline-color: #e9c78e;
+.welcome-card input::placeholder {
+  color: rgba(232, 235, 222, .58);
 }
 
 .welcome-card button {
-  position: absolute;
-  top: 71.9%;
-  left: 50%;
-  min-width: 31%;
-  height: 14%;
-  min-height: 0;
-  padding: 0 16px;
-  color: #3f2d35;
-  background: #ffd6a5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  margin-top: 16px;
+  padding: 0 20px;
+  color: #263a2d;
+  background: linear-gradient(135deg, #f8dfa3, #eabf6e);
   border: 0;
-  border-radius: 3px;
-  font: 700 clamp(12px, 1.42vw, 16px) "Segoe UI", sans-serif;
+  border-radius: 14px;
+  box-shadow: 0 8px 22px rgba(2, 12, 12, .26);
+  font: 700 14px "Segoe UI", sans-serif;
+  letter-spacing: .1em;
   cursor: pointer;
-  transform: translate(-50%, -50%);
+  transition: transform 160ms ease, box-shadow 160ms ease, filter 160ms ease;
 }
 
 .welcome-card button:hover {
-  background: #ffc078;
+  filter: brightness(1.06);
+  box-shadow: 0 11px 26px rgba(2, 12, 12, .34);
+  transform: translateY(-2px);
 }
 
 .welcome-card button:focus-visible {
-  outline: 2px solid #fff0bd;
+  outline: 2px solid #fff2ca;
   outline-offset: 3px;
+}
+
+.welcome-note {
+  margin: 16px 0 0;
+  color: rgba(232, 235, 222, .72);
+  font: 12px/1.45 "Segoe UI", sans-serif;
+}
+
+@keyframes welcome-appear {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
 .sr-only {
@@ -173,57 +251,31 @@ body {
 }
 
 @media (max-width: 600px) {
-  body {
-    display: block;
-    padding: 12px;
-  }
-
-  .window {
-    width: calc(100vw - 24px);
-    margin: 0 auto;
-  }
-
   .welcome-card {
-    top: 12%;
-    left: 10%;
-    width: 80%;
-    height: 76%;
-    border-width: 2px;
+    width: min(92vw, 440px);
+    padding: 24px;
+    border-radius: 22px;
   }
 
   .welcome-card h1 {
-    top: 16%;
-    font-size: clamp(13px, 4.2vw, 19px);
+    font-size: clamp(34px, 10vw, 44px);
   }
 
-  .welcome-card p {
-    top: 32%;
-    font-size: clamp(8px, 2.5vw, 11px);
+  .welcome-copy {
+    margin: 12px 0 20px;
+    font-size: 14px;
   }
 
-  .welcome-card input {
-    top: 54%;
-    width: 72%;
-    height: 18%;
-    min-height: 24px;
-    font-size: clamp(10px, 3vw, 13px);
-  }
-
-  .welcome-card button {
-    top: 78%;
-    width: 50%;
-    height: 19%;
-    min-height: 25px;
-    font-size: clamp(9px, 2.8vw, 12px);
+  .name-field {
+    height: 50px;
   }
 }
 
 @media (max-width: 700px) and (orientation: portrait) {
   body {
-    display: grid;
     min-height: 100vh;
+    min-height: 100dvh;
     padding: 0;
-    overflow: hidden;
     background: #15191f;
   }
 
@@ -253,14 +305,59 @@ body {
 }
 
 @media (max-width: 900px) and (orientation: landscape) {
-  body {
-    min-height: 100vh;
-    padding: 8px;
-    overflow: hidden;
+  .window {
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+  }
+}
+
+@media (max-height: 480px) and (orientation: landscape) {
+  .welcome-card {
+    width: min(68vw, 480px);
+    padding: 14px 24px;
+    border-radius: 20px;
   }
 
-  .window {
-    width: min(1125px, calc(100vw - 16px), calc((100vh - 16px) * 1125 / 684));
-    margin: auto;
+  .welcome-ornament {
+    gap: 12px;
+    margin-bottom: 5px;
+    font-size: 16px;
+  }
+
+  .welcome-kicker {
+    margin-bottom: 5px;
+    font-size: 9px;
+  }
+
+  .welcome-card h1 {
+    font-size: clamp(24px, 6vh, 32px);
+  }
+
+  .welcome-copy {
+    margin: 8px 0 12px;
+    font-size: 12px;
+  }
+
+  .welcome-label {
+    margin-bottom: 5px;
+    font-size: 11px;
+  }
+
+  .name-field {
+    height: 42px;
+  }
+
+  .welcome-card button {
+    min-height: 42px;
+    margin-top: 8px;
+  }
+
+  .welcome-note {
+    display: none;
+  }
+
+  .welcome-layer {
+    padding: 8px;
   }
 }

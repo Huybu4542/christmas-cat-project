@@ -851,7 +851,7 @@ function draw(time) {
     ctx.font = "bold 16px 'Segoe UI', sans-serif";
     ctx.fillStyle = "#fff1c2";
     ctx.fillText(
-      `CHÚC GIÁNG SINH VUI VẺ, ${state.name.toLocaleUpperCase("vi")}!`,
+      `CHÚC MỪNG NĂM MỚI, ${state.name.toLocaleUpperCase("vi")}!`,
       WIDTH - 18,
       10,
     );
@@ -943,7 +943,7 @@ function startGame(event) {
   state.started = true;
   state.name = name;
   welcomeLayer.hidden = true;
-  statusMessage.textContent = `Chúc Giáng Sinh vui vẻ, ${name}!`;
+  statusMessage.textContent = `Chúc mừng năm mới, ${name}!`;
   burst(CAT_CX, 300);
   void playMusic();
   nameInput.blur();
@@ -983,12 +983,6 @@ canvas.addEventListener("click", (event) => {
 });
 
 welcomeForm.addEventListener("submit", startGame);
-nameInput.addEventListener("focus", () => {
-  if (nameInput.value === "Tên của bạn") nameInput.value = "";
-});
-nameInput.addEventListener("blur", () => {
-  if (!nameInput.value.trim()) nameInput.value = "Tên của bạn";
-});
 document.addEventListener("keydown", (event) => {
   if (event.key.toLowerCase() !== "m") return;
   if (event.target instanceof HTMLElement

@@ -11,6 +11,7 @@ const CAMERA_CENTER_Y = HEIGHT * 0.47;
 const YAWN_PERIOD = 20;
 const YAWN_START = 3.5;
 const YAWN_DURATION = 4.5;
+const CHRISTMAS_TICKER_DURATION = 6;
 const TARGET_FRAME_MS = 1000 / 30;
 const ASCII_CHARS = " .:-=+*#%@";
 const SKY_TWINKLES = [
@@ -33,6 +34,7 @@ const backgroundMusic = document.getElementById("background-music");
 const state = {
   started: false,
   name: "Bạn của tôi",
+  tickerStartedAt: -1,
   time: 0,
   mouseX: CAT_CX,
   mouseY: 300,
@@ -944,7 +946,10 @@ function draw(time) {
   drawMeowBubble();
   ctx.restore();
 
-  if (state.started) {
+  if (
+    state.started
+    && time - state.tickerStartedAt < CHRISTMAS_TICKER_DURATION
+  ) {
     drawChristmasTicker(time);
   }
 
@@ -1032,6 +1037,7 @@ function startGame(event) {
   if (!name || name === "Tên của bạn") name = "Bạn của tôi";
   state.started = true;
   state.name = name;
+  state.tickerStartedAt = state.time;
   welcomeLayer.hidden = true;
   statusMessage.textContent = `Chào Giáng Sinh, ${name}!`;
   burst(CAT_CX, 300);

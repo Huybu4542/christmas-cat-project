@@ -8,7 +8,7 @@ const TREE_X = 620;
 const CAMERA_ZOOM = 1.15;
 const CAMERA_CENTER_X = WIDTH * 0.5;
 const CAMERA_CENTER_Y = HEIGHT * 0.47;
-const YAWN_PERIOD = 14;
+const YAWN_PERIOD = 20;
 const YAWN_START = 3.5;
 const YAWN_DURATION = 4.5;
 const TARGET_FRAME_MS = 1000 / 30;
@@ -89,6 +89,24 @@ function makeScene() {
     [CAT_CX + 178, 575, 48, 34, [42, 115, 225], [245, 245, 250]],
     [TREE_X + 178, 565, 58, 42, [230, 165, 35], [215, 35, 50]],
   ];
+  const clouds = [
+    [366, 174, 0.9],
+    [930, 236, 1],
+    [270, 340, 0.68],
+  ];
+  const stars = [
+    [282, 66, [188, 162, 116]],
+    [366, 90, [116, 159, 180]],
+    [462, 54, [226, 205, 158]],
+    [750, 66, [116, 159, 180]],
+    [954, 90, [188, 162, 116]],
+    [1074, 150, [116, 159, 180]],
+    [246, 222, [226, 205, 158]],
+    [402, 270, [116, 159, 180]],
+    [822, 294, [188, 162, 116]],
+    [1050, 330, [226, 205, 158]],
+    [318, 378, [116, 159, 180]],
+  ];
   const scene = new Array(ROWS);
 
   for (let row = 0; row < ROWS; row += 1) {
@@ -114,6 +132,34 @@ function makeScene() {
       }
       if (moonDistance < 42 && Math.hypot(px - 152, py - 96) > 35) {
         color = [255, 247, 218];
+      }
+
+      for (const [cloudX, cloudY, scale] of clouds) {
+        const base = ((px - cloudX) / (82 * scale)) ** 2
+          + ((py - cloudY) / (14 * scale)) ** 2;
+        const leftPuff = ((px - (cloudX - 36 * scale)) / (24 * scale)) ** 2
+          + ((py - (cloudY - 6 * scale)) / (18 * scale)) ** 2;
+        const centerPuff = ((px - cloudX) / (31 * scale)) ** 2
+          + ((py - (cloudY - 10 * scale)) / (21 * scale)) ** 2;
+        const rightPuff = ((px - (cloudX + 38 * scale)) / (25 * scale)) ** 2
+          + ((py - (cloudY - 5 * scale)) / (17 * scale)) ** 2;
+        const cloudNorm = Math.min(base, leftPuff, centerPuff, rightPuff);
+        if (cloudNorm <= 1) {
+          const strength = 0.54 + (1 - cloudNorm) * 0.18;
+          const cloudColor = py < cloudY
+            ? [145, 163, 173]
+            : [105, 127, 144];
+          color = color.map((channel, index) => (
+            clamp(channel + (cloudColor[index] - channel) * strength)
+          ));
+        }
+      }
+      for (const [starX, starY, starColor] of stars) {
+        if (Math.abs(px - starX) <= CELL_SIZE / 2
+          && Math.abs(py - starY) <= CELL_SIZE / 2) {
+          color = starColor;
+          break;
+        }
       }
 
       const groundY = 588 + Math.sin(px * 0.008) * 14 + Math.cos(px * 0.022) * 6;

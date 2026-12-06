@@ -446,6 +446,20 @@ function catColor(px, py, cx, cy, time, mouseX, mouseY) {
       const mouthY = (faceY - mouthCenterY) / mouthHeight;
       const mouthNorm = mouthX ** 2 + mouthY ** 2;
       if (mouthNorm <= 1) {
+        const fangTopY = mouthCenterY - mouthHeight * 0.76;
+        const fangTipY = mouthCenterY - mouthHeight * 0.24;
+        const fangProgress = (faceY - fangTopY) / (fangTipY - fangTopY);
+        const fangCenterX = headCx + mouthWidth * 0.28;
+        const fangHalfWidth = 4.5 * (1 - fangProgress) + 0.8;
+        if (
+          mouthOpen > 0.5
+          && fangProgress >= 0
+          && fangProgress <= 1
+          && Math.abs(faceX - fangCenterX) <= fangHalfWidth
+        ) {
+          return [255, 242, 224];
+        }
+
         const tongueNorm = ((faceX - headCx) / (mouthWidth * 0.58)) ** 2
           + ((faceY - (mouthCenterY + mouthHeight * 0.4)) / (mouthHeight * 0.36)) ** 2;
         if (tongueNorm <= 1) {

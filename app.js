@@ -13,6 +13,14 @@ const YAWN_START = 3.5;
 const YAWN_DURATION = 4.5;
 const TARGET_FRAME_MS = 1000 / 30;
 const ASCII_CHARS = " .:-=+*#%@";
+const SKY_TWINKLES = [
+  [282, 66, 0.2],
+  [462, 54, 1.9],
+  [750, 66, 3.4],
+  [954, 90, 5.1],
+  [246, 222, 2.7],
+  [822, 294, 4.3],
+];
 
 const canvas = document.getElementById("scene");
 const ctx = canvas.getContext("2d");
@@ -785,6 +793,50 @@ function drawYawnEffect(time, catY) {
   ctx.restore();
 }
 
+function drawSkyTwinkles(time) {
+  ctx.save();
+  ctx.lineWidth = 1;
+  ctx.lineCap = "round";
+  SKY_TWINKLES.forEach(([x, y, phase], index) => {
+    const pulse = 0.5 + 0.5 * Math.sin(time * 0.85 + phase);
+    const size = 2 + pulse * 2;
+    ctx.globalAlpha = 0.12 + pulse * 0.34;
+    ctx.strokeStyle = index % 2 === 0 ? "#f1d99f" : "#c2e0eb";
+    ctx.beginPath();
+    ctx.moveTo(x - size, y);
+    ctx.lineTo(x + size, y);
+    ctx.moveTo(x, y - size * 1.5);
+    ctx.lineTo(x, y + size * 1.5);
+    ctx.stroke();
+  });
+  ctx.restore();
+}
+
+function drawChristmasTicker(time) {
+  const message = `CHÀO GIÁNG SINH, ${state.name.toLocaleUpperCase("vi")}  ✦  CHÚC BẠN MỘT MÙA AN LÀNH  ✦  MERRY CHRISTMAS`;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, 0, WIDTH, 38);
+  ctx.clip();
+  ctx.fillStyle = "rgba(8, 18, 22, .42)";
+  ctx.fillRect(0, 0, WIDTH, 38);
+  ctx.fillStyle = "rgba(231, 208, 164, .2)";
+  ctx.fillRect(0, 37, WIDTH, 1);
+  ctx.font = "600 14px 'Segoe UI', sans-serif";
+  ctx.textAlign = "left";
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = "#f3e5c2";
+  ctx.shadowColor = "rgba(238, 201, 133, .32)";
+  ctx.shadowBlur = 5;
+
+  const spacing = ctx.measureText(message).width + 96;
+  const offset = (time * 34) % spacing;
+  for (let x = WIDTH - offset; x > -spacing; x -= spacing) {
+    ctx.fillText(message, x, 18);
+  }
+  ctx.restore();
+}
+
 function draw(time) {
   ctx.fillStyle = "#15191f";
   ctx.fillRect(0, 0, WIDTH, HEIGHT);
@@ -887,21 +939,13 @@ function draw(time) {
     }
   }
 
+  drawSkyTwinkles(time);
   drawYawnEffect(time, catY);
   drawMeowBubble();
   ctx.restore();
 
   if (state.started) {
-    ctx.textAlign = "right";
-    ctx.textBaseline = "top";
-    ctx.font = "bold 16px 'Segoe UI', sans-serif";
-    ctx.fillStyle = "#fff1c2";
-    ctx.fillText(
-      `CHÚC MỪNG NĂM MỚI, ${state.name.toLocaleUpperCase("vi")}!`,
-      WIDTH - 18,
-      10,
-    );
-    ctx.textAlign = "left";
+    drawChristmasTicker(time);
   }
 
   ctx.textAlign = "left";
@@ -989,7 +1033,7 @@ function startGame(event) {
   state.started = true;
   state.name = name;
   welcomeLayer.hidden = true;
-  statusMessage.textContent = `Chúc mừng năm mới, ${name}!`;
+  statusMessage.textContent = `Chào Giáng Sinh, ${name}!`;
   burst(CAT_CX, 300);
   void playMusic();
   nameInput.blur();

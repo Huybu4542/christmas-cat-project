@@ -30,6 +30,21 @@ const welcomeForm = document.getElementById("welcome-form");
 const nameInput = document.getElementById("guest-name");
 const statusMessage = document.getElementById("status-message");
 const backgroundMusic = document.getElementById("background-music");
+const visitorCounter = document.getElementById("visitor-counter");
+const visitorCounterStatus = document.getElementById("visitor-counter-status");
+
+if (location.hostname === "huybu4542.github.io") {
+  visitorCounter.addEventListener("load", () => {
+    visitorCounter.hidden = false;
+    visitorCounterStatus.hidden = true;
+  }, { once: true });
+  visitorCounter.addEventListener("error", () => {
+    visitorCounterStatus.textContent = "Bộ đếm tạm thời không khả dụng";
+  }, { once: true });
+  visitorCounter.src = "https://api.visitorbadge.io/api/visitors?path=huybu4542.github.io%2Fchristmas-cat-project%2F&label=L%C6%B0%E1%BB%A3t%20xem&labelColor=%231a382e&countColor=%23d3a85e&style=flat";
+} else {
+  visitorCounterStatus.textContent = "Bộ đếm hiển thị trên trang đã xuất bản";
+}
 
 const state = {
   started: false,

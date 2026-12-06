@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#102522">
   <title>Chào Giáng Sinh - Winter Cat</title>
-  <link rel="stylesheet" href="styles.css?v=2">
-  <script src="app.js?v=9" defer></script>
+  <link rel="stylesheet" href="styles.css?v=3">
+  <script src="app.js?v=10" defer></script>
 </head>
 <body>
   <main class="window" aria-label="Miu chào Giáng Sinh">
@@ -30,6 +30,11 @@
         </div>
         <button type="submit"><span>NHẬN LỜI CHÚC</span><span aria-hidden="true">✦</span></button>
         <p class="welcome-note">Chúc bạn một mùa Giáng Sinh an lành và đầy những tiếng meow~</p>
+        <div class="visitor-count" aria-label="Thống kê lượt xem">
+          <span class="visitor-count-ornament" aria-hidden="true">✧</span>
+          <span id="visitor-counter-status" role="status" aria-live="polite">Đang tải tổng lượt xem…</span>
+          <img id="visitor-counter" alt="Tổng lượt xem" hidden referrerpolicy="no-referrer">
+        </div>
       </form>
     </section>
 

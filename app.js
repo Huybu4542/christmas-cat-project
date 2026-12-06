@@ -355,13 +355,14 @@ function catColor(px, py, cx, cy, time, mouseX, mouseY) {
       return Math.sin(((blinkPhase - start) / (end - start)) * Math.PI);
     };
     const close = Math.max(blink(0.12, 0.34), blink(0.43, 0.59) * 0.78);
+    const eyeClose = Math.max(close, yawn * 0.98);
     for (const side of [-1, 1]) {
       const ex = headCx + side * 52 * headScale;
       const ey = headCy + 8;
-      const eyeHeight = Math.max(2, (17 + yawn * 2) * (1 - close * 0.88));
+      const eyeHeight = Math.max(CELL_SIZE * 0.72, 17 * (1 - eyeClose * 0.56));
       const eyeNorm = ((faceX - ex) / 27) ** 2 + ((faceY - ey) / eyeHeight) ** 2;
       if (eyeNorm <= 1) {
-        if (close > 0.86) return [76, 62, 67];
+        if (eyeClose > 0.7) return [84, 61, 66];
         const lookX = Math.max(-1, Math.min(1, (mouseX - headCx) / 150));
         const lookY = Math.max(-1, Math.min(1, (mouseY - headCy) / 150));
         const pupilX = ex + lookX * 8;
@@ -380,16 +381,25 @@ function catColor(px, py, cx, cy, time, mouseX, mouseY) {
     if (noseDrop >= 0 && noseDrop <= 7 && Math.abs(faceX - headCx) <= noseDrop * 0.72 + 1) {
       return [238, 132, 153];
     }
-    const mouthCenterY = headCy + 42;
+    const mouthCenterY = headCy + 61;
     if (yawn > 0.08) {
-      const mouthWidth = 5 + yawn * 14;
-      const mouthHeight = 3 + yawn * 21;
-      const mouthNorm = ((faceX - headCx) / mouthWidth) ** 2
-        + ((faceY - mouthCenterY) / mouthHeight) ** 2;
+      const mouthOpen = Math.pow(yawn, 0.82);
+      const mouthWidth = 6 + mouthOpen * 25;
+      const mouthHeight = 3 + mouthOpen * 31;
+      const mouthX = (faceX - headCx) / mouthWidth;
+      const mouthY = (faceY - mouthCenterY) / mouthHeight;
+      const mouthNorm = mouthX ** 2 + mouthY ** 2;
       if (mouthNorm <= 1) {
-        return faceY > mouthCenterY + mouthHeight * 0.18
-          ? [241, 104, 128]
-          : [87, 43, 53];
+        const tongueNorm = ((faceX - headCx) / (mouthWidth * 0.58)) ** 2
+          + ((faceY - (mouthCenterY + mouthHeight * 0.4)) / (mouthHeight * 0.36)) ** 2;
+        if (tongueNorm <= 1) {
+          return [
+            clamp(244 - tongueNorm * 15),
+            clamp(127 - tongueNorm * 46),
+            clamp(151 - tongueNorm * 23),
+          ];
+        }
+        return mouthNorm > 0.72 ? [58, 25, 35] : [82, 34, 45];
       }
     } else {
       const mouthY = headCy + 37 + Math.abs(faceX - headCx) * 0.28;

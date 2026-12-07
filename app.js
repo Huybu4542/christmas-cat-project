@@ -526,18 +526,18 @@ function catColor(px, py, cx, cy, time, motionTime, mouseX, mouseY) {
     + ((faceY - headCy) / 112) ** 2;
   const hatTopY = headCy - 144;
   const hatBaseY = headCy - 87;
-  const hatTipX = headCx + 22 * headScale;
+  const hatTipX = headCx + 8 * headScale;
   if (Math.hypot(faceX - hatTipX, faceY - (hatTopY - 2)) <= 9) {
     return [255, 250, 239];
   }
   if (faceY >= hatBaseY - 5 && faceY <= hatBaseY + 9
-    && Math.abs(faceX - headCx) <= 72 * headScale) {
+    && Math.abs(faceX - headCx) <= 86 * headScale) {
     return [255, 249, 235];
   }
   if (faceY >= hatTopY && faceY < hatBaseY - 5) {
     const progress = (faceY - hatTopY) / (hatBaseY - 5 - hatTopY);
     const hatCenterX = hatTipX + (headCx - hatTipX) * progress;
-    const halfWidth = 5 + progress * 66 * headScale;
+    const halfWidth = 5 + progress * 76 * headScale;
     if (Math.abs(faceX - hatCenterX) <= halfWidth) {
       const shade = Math.abs(faceX - hatCenterX) < 5 ? 1 : 0.88;
       return [clamp(222 * shade), clamp(38 * shade), clamp(52 * shade)];

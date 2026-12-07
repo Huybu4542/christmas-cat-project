@@ -1,10 +1,12 @@
 const WIDTH = 1125;
 const HEIGHT = 684;
-const CELL_SIZE = 12;
+const CELL_SIZE = 9;
 const COLS = Math.floor(WIDTH / CELL_SIZE);
 const ROWS = Math.floor(HEIGHT / CELL_SIZE);
 const CAT_CX = 535;
 const TREE_X = 620;
+const TREE_SCALE = 1.12;
+const TREE_ANCHOR_Y = 170;
 const CAMERA_ZOOM = 1.15;
 const CAMERA_CENTER_X = WIDTH * 0.5;
 const CAMERA_CENTER_Y = HEIGHT * 0.47;
@@ -12,6 +14,7 @@ const YAWN_PERIOD = 20;
 const YAWN_START = 3.5;
 const YAWN_DURATION = 4.5;
 const CHRISTMAS_TICKER_DURATION = 6;
+const CHRISTMAS_TICKER_FADE_DURATION = 1.6;
 const TARGET_FRAME_MS = 1000 / 30;
 const ASCII_CHARS = " .:-=+*#%@";
 const SKY_TWINKLES = [
@@ -25,13 +28,48 @@ const SKY_TWINKLES = [
 
 const canvas = document.getElementById("scene");
 const ctx = canvas.getContext("2d");
+function resizeCanvasForDisplay() {
+  const pixelRatio = 2;
+  canvas.width = Math.round(WIDTH * pixelRatio);
+  canvas.height = Math.round(HEIGHT * pixelRatio);
+  ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+}
+
+resizeCanvasForDisplay();
+window.addEventListener("resize", resizeCanvasForDisplay);
+
 const welcomeLayer = document.getElementById("welcome-layer");
 const welcomeForm = document.getElementById("welcome-form");
 const nameInput = document.getElementById("guest-name");
 const statusMessage = document.getElementById("status-message");
 const backgroundMusic = document.getElementById("background-music");
+const musicTrack = document.getElementById("music-track");
+const musicPanel = document.getElementById("music-panel");
+const musicBubble = document.getElementById("music-bubble");
+const musicStatus = document.getElementById("music-status");
+const volumeLevel = document.getElementById("volume-level");
+const toggleMusicButton = document.getElementById("toggle-music");
 const visitorCounter = document.getElementById("visitor-counter");
 const visitorCounterStatus = document.getElementById("visitor-counter-status");
+
+const MUSIC_TRACKS = [
+  { name: "Nhạc 1", src: "assets/track01.mp3" },
+  { name: "Nhạc 2", src: "assets/track02.mp3" },
+  { name: "Nhạc 3", src: "assets/track03.mp3" },
+  { name: "Nhạc 4", src: "assets/track04.mp3" },
+  { name: "Nhạc 5", src: "assets/track05.mp3" },
+  { name: "Nhạc 6", src: "assets/track06.mp3" },
+  { name: "Nhạc 7", src: "assets/track07.mp3" },
+  { name: "Nhạc 8", src: "assets/track08.mp3" },
+  { name: "Nhạc 9", src: "assets/track09.mp3" },
+  { name: "Nhạc 10", src: "assets/track10.mp3" },
+  { name: "Nhạc 11", src: "assets/track11.mp3" },
+  { name: "M4A 1 (MP3)", src: "assets/track12.mp3" },
+  { name: "M4A 2 (MP3)", src: "assets/track13.mp3" },
+  { name: "M4A 3 (MP3)", src: "assets/track14.mp3" },
+];
+const DEFAULT_VOLUME = 0.45;
+const VOLUME_STEP = 0.1;
 
 if (location.hostname === "huybu4542.github.io") {
   visitorCounter.addEventListener("load", () => {
@@ -51,18 +89,23 @@ const state = {
   name: "Bạn của tôi",
   tickerStartedAt: -1,
   time: 0,
+  catMotionTime: 0,
   mouseX: CAT_CX,
   mouseY: 300,
   lightMode: 0,
   musicPlaying: false,
   musicError: "",
+  musicAnalysisError: "",
+  musicEnergy: 0,
+  musicAverage: 0,
+  musicBeatPulse: 0,
+  lastMusicBeatAt: -1,
   pawStartedAt: -1,
   pawUntil: -1,
   pawTargetX: CAT_CX,
   pawTargetY: 300,
   pawSide: 1,
   pawContactAt: -1,
-  nextMeowTime: 0,
   meowUntil: -1,
 };
 
@@ -71,6 +114,93 @@ const effects = {
   particles: [],
 };
 let pointerOnCat = false;
+let musicAudioContext = null;
+let musicAnalyser = null;
+let musicMediaSource = null;
+let musicFrequencyData = null;
+let musicAnalysisUnavailable = false;
+
+MUSIC_TRACKS.forEach((track, index) => {
+  const option = document.createElement("option");
+  option.value = String(index);
+  option.textContent = track.name;
+  musicTrack.append(option);
+});
+backgroundMusic.src = MUSIC_TRACKS[0].src;
+backgroundMusic.volume = DEFAULT_VOLUME;
+volumeLevel.textContent = `${Math.round(DEFAULT_VOLUME * 100)}%`;
+
+function selectedMusicTrack() {
+  return MUSIC_TRACKS[Number(musicTrack.value)];
+}
+
+function updateMusicControls(message) {
+  toggleMusicButton.textContent = state.musicPlaying ? "Ⅱ" : "▶";
+  toggleMusicButton.setAttribute("aria-label", state.musicPlaying ? "Tạm dừng nhạc" : "Phát nhạc");
+  toggleMusicButton.title = state.musicPlaying ? "Tạm dừng nhạc" : "Phát nhạc";
+  toggleMusicButton.setAttribute("aria-pressed", String(state.musicPlaying));
+  volumeLevel.textContent = `${Math.round(backgroundMusic.volume * 100)}%`;
+  musicBubble.classList.toggle("is-playing", state.musicPlaying);
+  musicBubble.setAttribute("aria-label", state.musicPlaying ? "Mở trình phát nhạc đang phát" : "Mở trình phát nhạc");
+  musicStatus.textContent = message || state.musicError || state.musicAnalysisError || (state.musicPlaying
+    ? `Đang phát: ${selectedMusicTrack().name}`
+    : `Đã dừng: ${selectedMusicTrack().name}`);
+}
+
+function initializeMusicAnalysis() {
+  if (musicAnalyser || musicAnalysisUnavailable) return;
+  const AudioContextConstructor = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContextConstructor) {
+    musicAnalysisUnavailable = true;
+    state.musicAnalysisError = "Trình duyệt không hỗ trợ hiệu ứng theo nhịp nhạc.";
+    return;
+  }
+
+  try {
+    musicAudioContext = new AudioContextConstructor();
+    musicAnalyser = musicAudioContext.createAnalyser();
+    musicAnalyser.fftSize = 512;
+    musicAnalyser.smoothingTimeConstant = 0.45;
+    musicMediaSource = musicAudioContext.createMediaElementSource(backgroundMusic);
+    musicMediaSource.connect(musicAnalyser);
+    musicAnalyser.connect(musicAudioContext.destination);
+    musicFrequencyData = new Uint8Array(musicAnalyser.frequencyBinCount);
+  } catch (error) {
+    if (musicMediaSource) musicMediaSource.connect(musicAudioContext.destination);
+    musicAnalyser = null;
+    musicAnalysisUnavailable = true;
+    const detail = error instanceof Error && error.message ? ` ${error.message}` : "";
+    state.musicAnalysisError = `Không phân tích được nhịp nhạc.${detail}`;
+    statusMessage.textContent = state.musicAnalysisError;
+  }
+}
+
+function updateMusicMotion(delta) {
+  let energy = 0;
+  if (state.musicPlaying && musicAnalyser && musicFrequencyData) {
+    musicAnalyser.getByteFrequencyData(musicFrequencyData);
+    const endBin = Math.min(7, musicFrequencyData.length);
+    for (let bin = 1; bin < endBin; bin += 1) {
+      energy += musicFrequencyData[bin];
+    }
+    energy /= Math.max(1, endBin - 1) * 255;
+    state.musicAverage += (energy - state.musicAverage) * 0.035;
+    const beatThreshold = Math.max(0.18, state.musicAverage * 1.28);
+    if (energy > beatThreshold && energy > 0.22 && state.time - state.lastMusicBeatAt > 0.24) {
+      state.musicBeatPulse = 1;
+      state.lastMusicBeatAt = state.time;
+    }
+  }
+
+  const targetEnergy = state.musicPlaying ? energy : 0;
+  const smoothing = targetEnergy > state.musicEnergy ? 0.3 : 0.09;
+  state.musicEnergy += (targetEnergy - state.musicEnergy) * smoothing;
+  state.musicBeatPulse = Math.max(0, state.musicBeatPulse - delta * 3);
+  const speed = state.musicPlaying
+    ? 1 + state.musicEnergy * 1.25 + state.musicBeatPulse * 0.9
+    : 1;
+  state.catMotionTime += delta * speed;
+}
 
 function randomBetween(min, max) {
   return min + Math.random() * (max - min);
@@ -139,6 +269,8 @@ function makeScene() {
     const line = new Array(COLS);
     for (let col = 0; col < COLS; col += 1) {
       const px = col * CELL_SIZE + CELL_SIZE / 2;
+      const treeLocalX = TREE_X + (px - TREE_X) / TREE_SCALE;
+      const treeLocalY = TREE_ANCHOR_Y + (py - TREE_ANCHOR_Y) / TREE_SCALE;
       const sky = py / HEIGHT;
       let color = [
         clamp(18 + sky * 13),
@@ -230,26 +362,26 @@ function makeScene() {
         }
       }
 
-      if (py >= 80 && py <= 590 && Math.abs(px - TREE_X) < 340) {
-        if (py >= 535 && py <= 592 && Math.abs(px - TREE_X) <= 24) {
+      if (treeLocalY >= 80 && treeLocalY <= 590 && Math.abs(treeLocalX - TREE_X) < 340) {
+        if (treeLocalY >= 535 && treeLocalY <= 592 && Math.abs(treeLocalX - TREE_X) <= 24) {
           color = [92, 58, 36];
-        } else if (py >= 80 && py <= 550) {
-          const tier = Math.floor((py - 80) / 67);
+        } else if (treeLocalY >= 80 && treeLocalY <= 550) {
+          const tier = Math.floor((treeLocalY - 80) / 67);
           if (tier >= 0 && tier < 7) {
             const yTop = 80 + tier * 67;
-            const progress = (py - yTop) / 78;
+            const progress = (treeLocalY - yTop) / 78;
             const widthLimit = (54 + tier * 44) * progress * 1.12;
-            const jagged = Math.sin(px * 0.24 + tier * 1.9) * 8;
-            if (Math.abs(px - TREE_X) <= widthLimit + jagged) {
+            const jagged = Math.sin(treeLocalX * 0.24 + tier * 1.9) * 8;
+            if (Math.abs(treeLocalX - TREE_X) <= widthLimit + jagged) {
               const rim = progress > 0.82
-                && Math.abs(px - TREE_X) > widthLimit * 0.35;
+                && Math.abs(treeLocalX - TREE_X) > widthLimit * 0.35;
               if (rim) {
                 color = [233, 244, 255];
               } else {
                 const shade = 0.85 + 0.15 * (
-                  1 - Math.abs(px - TREE_X) / Math.max(1, widthLimit)
+                  1 - Math.abs(treeLocalX - TREE_X) / Math.max(1, widthLimit)
                 );
-                const texture = 0.88 + 0.12 * Math.sin(px * 0.4 + py * 0.3);
+                const texture = 0.88 + 0.12 * Math.sin(treeLocalX * 0.4 + treeLocalY * 0.3);
                 color = [
                   clamp(72 * shade * texture),
                   clamp(228 * shade * texture),
@@ -261,17 +393,25 @@ function makeScene() {
         }
       }
 
-      if (Math.abs(px - TREE_X) <= 7 && Math.abs(py - 88) <= 7) {
+      const starX = TREE_X;
+      const starY = TREE_ANCHOR_Y + (88 - TREE_ANCHOR_Y) * TREE_SCALE;
+      if (Math.abs(px - starX) <= 7 * TREE_SCALE && Math.abs(py - starY) <= 7 * TREE_SCALE) {
         color = [255, 218, 112];
       }
       for (const [ox, oy, ornamentColor] of ornaments) {
-        if (Math.hypot(px - ox, py - oy) <= 7) {
+        const ornamentX = TREE_X + (ox - TREE_X) * TREE_SCALE;
+        const ornamentY = TREE_ANCHOR_Y + (oy - TREE_ANCHOR_Y) * TREE_SCALE;
+        if (Math.hypot(px - ornamentX, py - ornamentY) <= 7 * TREE_SCALE) {
           color = ornamentColor;
         }
       }
-      for (const [gx, gy, gw, gh, boxColor, ribbonColor] of gifts) {
-        if (Math.abs(px - gx) <= gw / 2 && Math.abs(py - gy) <= gh / 2) {
-          color = Math.abs(px - gx) <= 4 || Math.abs(py - gy) <= 3
+      for (let giftIndex = 0; giftIndex < gifts.length; giftIndex += 1) {
+        const [gx, gy, gw, gh, boxColor, ribbonColor] = gifts[giftIndex];
+        const scale = giftIndex === 2 ? TREE_SCALE : 1;
+        const giftX = giftIndex === 2 ? TREE_X + (gx - TREE_X) * scale : gx;
+        const giftY = giftIndex === 2 ? TREE_ANCHOR_Y + (gy - TREE_ANCHOR_Y) * scale : gy;
+        if (Math.abs(px - giftX) <= gw * scale / 2 && Math.abs(py - giftY) <= gh * scale / 2) {
+          color = Math.abs(px - giftX) <= 4 * scale || Math.abs(py - giftY) <= 3 * scale
             ? ribbonColor
             : boxColor;
           break;
@@ -310,14 +450,16 @@ function makeBulbs(time) {
   const bulbs = [];
   let index = 0;
   for (let tier = 0; tier < 7; tier += 1) {
-    const yTop = 80 + tier * 67;
+    const localYTop = 80 + tier * 67;
+    const yTop = TREE_ANCHOR_Y + (localYTop - TREE_ANCHOR_Y) * TREE_SCALE;
     for (const fraction of [0.4, 0.77]) {
-      const baseY = yTop + fraction * 78;
-      if (baseY > 538) continue;
-      const halfWidth = (54 + tier * 44) * fraction * 1.12 * 0.82;
-      for (let lx = TREE_X - halfWidth; lx <= TREE_X + halfWidth; lx += 24) {
+      const localBaseY = localYTop + fraction * 78;
+      if (localBaseY > 538) continue;
+      const baseY = TREE_ANCHOR_Y + (localBaseY - TREE_ANCHOR_Y) * TREE_SCALE;
+      const halfWidth = (54 + tier * 44) * fraction * 1.12 * 0.82 * TREE_SCALE;
+      for (let lx = TREE_X - halfWidth; lx <= TREE_X + halfWidth; lx += 24 * TREE_SCALE) {
         const norm = (lx - TREE_X) / Math.max(1, halfWidth);
-        const ly = baseY + (1 - norm * norm) * 6;
+        const ly = baseY + (1 - norm * norm) * 6 * TREE_SCALE;
         const [red, green, blue] = palette[index % palette.length];
         let pulse = 0.78 + 0.22 * Math.sin(time * 3.8 + index * 1.37);
         if (state.lightMode === 1) {
@@ -339,13 +481,13 @@ function yawnAmount(time) {
   return Math.sin(((phase - YAWN_START) / YAWN_DURATION) * Math.PI);
 }
 
-function catColor(px, py, cx, cy, time, mouseX, mouseY) {
-  const headCy = cy - 137 + Math.sin(time * 1.9) * 1.8;
+function catColor(px, py, cx, cy, time, motionTime, mouseX, mouseY) {
+  const headCy = cy - 137 + Math.sin(motionTime * 1.9) * 1.8;
   const yawn = yawnAmount(time);
   const tailProgress = (cy + 230 - py) / 260;
   if (px >= cx - 255 && px <= cx - 95 && tailProgress >= 0 && tailProgress <= 1) {
     const base = -Math.sin(tailProgress * 2.5) * 78 - tailProgress ** 1.8 * 32;
-    const wave = Math.sin(time * 2.6 - tailProgress * 4.2) * (12 + tailProgress * 26);
+    const wave = Math.sin(motionTime * 2.6 - tailProgress * 4.2) * (12 + tailProgress * 26);
     const tailX = cx - 122 + base + wave;
     const thickness = 20 * (1 - 0.35 * tailProgress ** 2.2);
     if (Math.abs(px - tailX) <= thickness) {
@@ -372,10 +514,10 @@ function catColor(px, py, cx, cy, time, mouseX, mouseY) {
     ? Math.sin(((phase - turnStart) / turnDuration) * Math.PI) * 0.26
     : 0;
   const gazeTurn = Math.max(-1, Math.min(1, (mouseX - cx) / 260)) * 0.15;
-  const headTurn = Math.sin(time * 0.38) * 0.07 + gazeTurn + yawnTurn;
+  const headTurn = Math.sin(motionTime * 0.38) * 0.07 + gazeTurn + yawnTurn;
   const headCx = cx + headTurn * 16;
   const headScale = 1 - Math.min(0.13, Math.abs(headTurn) * 0.3);
-  const angle = Math.sin(time * 0.52) * 0.025 + yawn * 0.24;
+  const angle = Math.sin(motionTime * 0.52) * 0.025 + yawn * 0.24;
   const headDx = (px - headCx) * headScale;
   const headDy = py - headCy;
   const faceX = headCx + headDx * Math.cos(angle) + headDy * Math.sin(angle);
@@ -402,8 +544,8 @@ function catColor(px, py, cx, cy, time, mouseX, mouseY) {
     }
   }
   const leftEarX = headCx - 92 * headScale;
-  const earTipRight = time % 4.5 < 0.7
-    ? headCx + 92 * headScale + Math.sin((time % 4.5) * 18) * 7
+  const earTipRight = motionTime % 4.5 < 0.7
+    ? headCx + 92 * headScale + Math.sin((motionTime % 4.5) * 18) * 7
     : headCx + 92 * headScale;
   const leftEar = faceY >= headCy - 155 && faceY <= headCy - 45
     && faceX >= headCx - 125 * headScale && faceX <= headCx - 22 * headScale
@@ -543,6 +685,16 @@ function catColor(px, py, cx, cy, time, mouseX, mouseY) {
   }
 
   if (py >= cy - 25 && py <= cy + 275) {
+    const collarY = cy + 4 + Math.abs(px - cx) * 0.11;
+    const bell = ((px - cx) / 13) ** 2 + ((py - (cy + 18)) / 15) ** 2;
+    if (bell <= 1) {
+      const shine = px < cx - 3 && py < cy + 17;
+      return shine ? [255, 228, 145] : [218, 157, 48];
+    }
+    if (Math.abs(px - cx) <= 70 && Math.abs(py - collarY) <= 5) {
+      return Math.abs(py - collarY) < 1.8 ? [246, 198, 91] : [45, 130, 91];
+    }
+
     if (py >= cy + 225 && py <= cy + 272) {
       const paws = [
         [cx - 115, cy + 245, 34, 22],
@@ -843,28 +995,86 @@ function drawSkyTwinkles(time) {
   ctx.restore();
 }
 
-function drawChristmasTicker(time) {
-  const message = `CHÀO GIÁNG SINH, ${state.name.toLocaleUpperCase("vi")}  ✦  CHÚC BẠN MỘT MÙA AN LÀNH  ✦  MERRY CHRISTMAS`;
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(0, 0, WIDTH, 38);
-  ctx.clip();
-  ctx.fillStyle = "rgba(8, 18, 22, .42)";
-  ctx.fillRect(0, 0, WIDTH, 38);
-  ctx.fillStyle = "rgba(231, 208, 164, .2)";
-  ctx.fillRect(0, 37, WIDTH, 1);
-  ctx.font = "600 14px 'Segoe UI', sans-serif";
-  ctx.textAlign = "left";
-  ctx.textBaseline = "middle";
-  ctx.fillStyle = "#f3e5c2";
-  ctx.shadowColor = "rgba(238, 201, 133, .32)";
-  ctx.shadowBlur = 5;
+function greetingParticleRandom(lineIndex, glyphIndex, particleIndex, salt) {
+  const seed = Math.sin(
+    (lineIndex + 1) * 12.9898
+    + (glyphIndex + 1) * 78.233
+    + (particleIndex + 1) * 37.719
+    + salt * 19.193,
+  ) * 43758.5453;
+  return seed - Math.floor(seed);
+}
 
-  const spacing = ctx.measureText(message).width + 96;
-  const offset = (time * 34) % spacing;
-  for (let x = WIDTH - offset; x > -spacing; x -= spacing) {
-    ctx.fillText(message, x, 18);
-  }
+function drawAnimatedGreetingLine(text, centerX, y, font, fontSize, color, elapsed, lineIndex) {
+  const revealDelay = 0.22 + lineIndex * 0.2;
+  const fadeStart = CHRISTMAS_TICKER_DURATION - CHRISTMAS_TICKER_FADE_DURATION;
+  const fadeSpan = CHRISTMAS_TICKER_FADE_DURATION - 0.15;
+  ctx.font = font;
+  ctx.textAlign = "left";
+  ctx.fillStyle = color;
+  ctx.shadowColor = color;
+  ctx.shadowBlur = lineIndex === 0 ? 13 : 8;
+
+  const glyphs = Array.from(text);
+  const widths = glyphs.map((glyph) => ctx.measureText(glyph).width);
+  const totalWidth = widths.reduce((sum, width) => sum + width, 0);
+  let x = centerX - totalWidth / 2;
+  glyphs.forEach((glyph, index) => {
+    const revealAt = revealDelay + index * 0.055;
+    const reveal = Math.max(0, Math.min(1, (elapsed - revealAt) / 0.11));
+    const fadeAt = fadeStart + index * 0.006 + lineIndex * 0.03;
+    const dissolve = Math.max(0, Math.min(1, (elapsed - fadeAt) / fadeSpan));
+    if (glyph !== " ") {
+      const glyphAlpha = reveal * Math.max(0, 1 - dissolve * 1.4);
+      if (glyphAlpha > 0) {
+        ctx.globalAlpha = glyphAlpha;
+        ctx.fillText(glyph, x, y);
+      }
+
+      const particleCount = 8;
+      for (let particleIndex = 0; particleIndex < particleCount; particleIndex += 1) {
+        const delay = greetingParticleRandom(lineIndex, index, particleIndex, 0) * 0.24;
+        const particleAge = elapsed - fadeAt - delay;
+        if (particleAge < 0 || dissolve <= 0) continue;
+
+        const particleDuration = 1.15;
+        const progress = Math.max(0, Math.min(1, particleAge / particleDuration));
+        const angle = greetingParticleRandom(lineIndex, index, particleIndex, 1) * Math.PI * 2;
+        const distance = 20 + greetingParticleRandom(lineIndex, index, particleIndex, 2) * 52;
+        const originX = x + widths[index] * greetingParticleRandom(lineIndex, index, particleIndex, 3);
+        const originY = y + (greetingParticleRandom(lineIndex, index, particleIndex, 4) - 0.5) * fontSize * 0.72;
+        const particleX = originX + Math.cos(angle) * distance * progress;
+        const particleY = originY + Math.sin(angle) * distance * progress - progress * progress * 18;
+        const particleAlpha = reveal * Math.sqrt(1 - progress);
+        if (particleAlpha <= 0) continue;
+
+        const symbols = [".", "*", "+"];
+        const symbolIndex = Math.floor(greetingParticleRandom(lineIndex, index, particleIndex, 5) * symbols.length);
+        ctx.globalAlpha = particleAlpha;
+        ctx.font = `bold ${8 + greetingParticleRandom(lineIndex, index, particleIndex, 6) * 5}px Consolas, monospace`;
+        ctx.shadowBlur = 3;
+        ctx.fillText(symbols[symbolIndex], particleX, particleY);
+        ctx.font = font;
+        ctx.shadowBlur = lineIndex === 0 ? 13 : 8;
+      }
+    }
+    x += widths[index];
+  });
+}
+
+function drawChristmasTicker(time) {
+  const elapsed = time - state.tickerStartedAt;
+  const centerX = WIDTH / 2;
+  const centerY = HEIGHT / 2;
+  const title = `CHÀO GIÁNG SINH, ${state.name.toLocaleUpperCase("vi")}!`;
+  const wish = "CHÚC BẠN MỘT MÙA AN LÀNH";
+  const greeting = "✦ MERRY CHRISTMAS ✦";
+
+  ctx.save();
+  ctx.textBaseline = "middle";
+  drawAnimatedGreetingLine(title, centerX, centerY - 28, "700 28px 'Segoe UI', sans-serif", 28, "#fff0c7", elapsed, 0);
+  drawAnimatedGreetingLine(wish, centerX, centerY + 12, "600 19px 'Segoe UI', sans-serif", 19, "#f7e7c7", elapsed, 1);
+  drawAnimatedGreetingLine(greeting, centerX, centerY + 46, "600 15px 'Segoe UI', sans-serif", 15, "#f4c96e", elapsed, 2);
   ctx.restore();
 }
 
@@ -877,7 +1087,7 @@ function draw(time) {
     CAMERA_CENTER_Y * (1 - CAMERA_ZOOM),
   );
   ctx.scale(CAMERA_ZOOM, CAMERA_ZOOM);
-  const catY = 344 + Math.sin(time * 2.2) * 2;
+  const catY = 344 + Math.sin(state.catMotionTime * 2.2) * 2;
   const bulbs = makeBulbs(time);
   let pawPose = state.started ? getPawPose(time, catY) : null;
   checkPawCollision(pawPose);
@@ -887,7 +1097,7 @@ function draw(time) {
   const snowCells = makeCellOverlay(effects.snow);
   const particleCells = makeCellOverlay(effects.particles);
   ctx.textBaseline = "top";
-  ctx.font = "bold 9px Consolas, monospace";
+  ctx.font = "bold 8px Consolas, monospace";
 
   for (let row = 0; row < ROWS; row += 1) {
     const py = row * CELL_SIZE + CELL_SIZE / 2;
@@ -916,6 +1126,7 @@ function draw(time) {
             CAT_CX,
             catY,
             time,
+            state.catMotionTime,
             state.mouseX,
             state.mouseY,
           );
@@ -963,8 +1174,8 @@ function draw(time) {
       if (!char) continue;
 
       ctx.font = useSnowFont
-        ? "bold 11px 'Segoe UI Symbol', 'Segoe UI', sans-serif"
-        : "bold 9px Consolas, monospace";
+        ? "bold 10px 'Segoe UI Symbol', 'Segoe UI', sans-serif"
+        : "bold 8px Consolas, monospace";
       ctx.fillStyle = color;
       ctx.fillText(char, col * CELL_SIZE, row * CELL_SIZE);
     }
@@ -975,11 +1186,9 @@ function draw(time) {
   drawMeowBubble();
   ctx.restore();
 
-  if (
-    state.started
-    && time - state.tickerStartedAt < CHRISTMAS_TICKER_DURATION
-  ) {
-    drawChristmasTicker(time);
+  if (state.started) {
+    const tickerElapsed = time - state.tickerStartedAt;
+    if (tickerElapsed < CHRISTMAS_TICKER_DURATION + 0.55) drawChristmasTicker(time);
   }
 
   ctx.textAlign = "left";
@@ -991,7 +1200,7 @@ function draw(time) {
     : state.musicPlaying
       ? "M: tắt nhạc"
       : "M: bật nhạc";
-  ctx.fillText(`30 FPS  |  Click: đổi đèn  |  ${musicLabel}`, 14, HEIGHT - 14);
+  ctx.fillText(`30 FPS  |  Click: Miu vươn chân & đổi đèn  |  ${musicLabel}`, 14, HEIGHT - 14);
   if (state.musicError) {
     ctx.textAlign = "right";
     ctx.fillStyle = "#ffe5bd";
@@ -1005,16 +1214,15 @@ function pointOnEllipse(x, y, centerX, centerY, radiusX, radiusY) {
 }
 
 function pointTouchesCat(point) {
-  const catY = 344 + Math.sin(state.time * 2.2) * 2;
-  const headY = catY - 137 + Math.sin(state.time * 1.9) * 1.8;
+  const catY = 344 + Math.sin(state.catMotionTime * 2.2) * 2;
+  const headY = catY - 137 + Math.sin(state.catMotionTime * 1.9) * 1.8;
   return pointOnEllipse(point.x, point.y, CAT_CX, headY, 145, 124)
     || pointOnEllipse(point.x, point.y, CAT_CX, catY + 126, 166, 157)
     || pointOnEllipse(point.x, point.y, CAT_CX - 142, catY + 115, 64, 119);
 }
 
 function touchCat(point) {
-  if (state.time < state.nextMeowTime) return false;
-  const catY = 344 + Math.sin(state.time * 2.2) * 2;
+  const catY = 344 + Math.sin(state.catMotionTime * 2.2) * 2;
   state.pawSide = point.x < CAT_CX ? -1 : point.x > CAT_CX ? 1 : -state.pawSide;
   const shoulderX = CAT_CX + state.pawSide * 43;
   const shoulderY = catY + 92;
@@ -1026,7 +1234,6 @@ function touchCat(point) {
   state.pawStartedAt = state.time;
   state.pawUntil = state.time + 1.3;
   state.meowUntil = state.time + 2.2;
-  state.nextMeowTime = state.time + 1.4;
   statusMessage.textContent = "Miu đưa chân chạm lại bạn: meow~~";
   burst(point.x, point.y, true);
   return true;
@@ -1034,14 +1241,26 @@ function touchCat(point) {
 
 async function playMusic() {
   state.musicError = "";
+  initializeMusicAnalysis();
   try {
+    if (musicAudioContext && musicAudioContext.state === "suspended") {
+      try {
+        await musicAudioContext.resume();
+      } catch (error) {
+        const detail = error instanceof Error && error.message ? ` ${error.message}` : "";
+        state.musicAnalysisError = `Không kích hoạt được phân tích nhịp nhạc.${detail}`;
+        if (musicMediaSource) musicMediaSource.connect(musicAudioContext.destination);
+      }
+    }
     await backgroundMusic.play();
     state.musicPlaying = true;
+    updateMusicControls();
   } catch (error) {
     state.musicPlaying = false;
-    state.musicError = "Không phát được music.mp3";
+    state.musicError = `Không phát được ${selectedMusicTrack().name}`;
     const detail = error instanceof Error && error.message ? ` ${error.message}` : "";
     statusMessage.textContent = `${state.musicError}.${detail}`;
+    updateMusicControls(state.musicError);
   }
 }
 
@@ -1050,6 +1269,7 @@ function stopMusic() {
   state.musicPlaying = false;
   state.musicError = "";
   statusMessage.textContent = "Đã tạm dừng nhạc nền.";
+  updateMusicControls();
 }
 
 function toggleMusic() {
@@ -1058,6 +1278,19 @@ function toggleMusic() {
   } else {
     stopMusic();
   }
+}
+
+function changeVolume(amount) {
+  backgroundMusic.volume = Math.max(0, Math.min(1, backgroundMusic.volume + amount));
+  updateMusicControls();
+}
+
+function playNextTrack() {
+  musicTrack.selectedIndex = (musicTrack.selectedIndex + 1) % MUSIC_TRACKS.length;
+  backgroundMusic.src = selectedMusicTrack().src;
+  backgroundMusic.load();
+  state.musicError = "";
+  void playMusic();
 }
 
 function startGame(event) {
@@ -1103,8 +1336,7 @@ canvas.addEventListener("click", (event) => {
   const point = toScenePoint(event);
   state.mouseX = point.x;
   state.mouseY = point.y;
-  if (pointTouchesCat(point)) touchCat(point);
-  else burst(point.x, point.y);
+  touchCat(point);
 });
 
 welcomeForm.addEventListener("submit", startGame);
@@ -1118,10 +1350,37 @@ document.addEventListener("keydown", (event) => {
   toggleMusic();
 });
 
-backgroundMusic.volume = 0.45;
+document.getElementById("volume-down").addEventListener("click", () => changeVolume(-VOLUME_STEP));
+document.getElementById("volume-up").addEventListener("click", () => changeVolume(VOLUME_STEP));
+toggleMusicButton.addEventListener("click", toggleMusic);
+musicTrack.addEventListener("change", () => {
+  backgroundMusic.src = selectedMusicTrack().src;
+  backgroundMusic.load();
+  state.musicError = "";
+  if (state.started) void playMusic();
+  else updateMusicControls(`Đã chọn: ${selectedMusicTrack().name}`);
+});
+document.getElementById("hide-music").addEventListener("click", () => {
+  musicPanel.hidden = true;
+  musicBubble.hidden = false;
+});
+musicBubble.addEventListener("click", () => {
+  musicPanel.hidden = false;
+  musicBubble.hidden = true;
+});
+backgroundMusic.addEventListener("play", () => {
+  state.musicPlaying = true;
+  updateMusicControls();
+});
+backgroundMusic.addEventListener("pause", () => {
+  state.musicPlaying = false;
+  updateMusicControls();
+});
+backgroundMusic.addEventListener("ended", playNextTrack);
 backgroundMusic.addEventListener("error", () => {
   state.musicPlaying = false;
-  state.musicError = "Không tìm thấy hoặc không đọc được music.mp3";
+  state.musicError = `Không tìm thấy hoặc không đọc được ${selectedMusicTrack().name}`;
+  updateMusicControls(state.musicError);
   statusMessage.textContent = state.musicError;
 });
 
@@ -1132,6 +1391,7 @@ function frame(timestamp) {
   const delta = Math.max(0.001, Math.min(0.05, (timestamp - lastFrameTime) / 1000));
   lastFrameTime = timestamp;
   state.time += delta;
+  updateMusicMotion(delta);
   updateEffects(delta, state.time);
   if (!lastDrawTime || timestamp - lastDrawTime >= TARGET_FRAME_MS) {
     draw(state.time);

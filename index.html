@@ -5,16 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#102522">
   <title>Chào Giáng Sinh - Winter Cat</title>
-  <link rel="stylesheet" href="styles.css?v=3">
-  <script src="app.js?v=10" defer></script>
+  <link rel="stylesheet" href="styles.css?v=6">
+  <script src="app.js?v=17" defer></script>
 </head>
 <body>
   <main class="window" aria-label="Miu chào Giáng Sinh">
     <canvas id="scene" width="1125" height="684"
-            aria-label="Cảnh mùa đông với mèo, cây thông, tuyết, đèn màu và lời chào Giáng Sinh">
+            aria-label="Cảnh mùa đông với mèo chuyển động theo nhịp nhạc, cây thông, tuyết và đèn Giáng Sinh">
       Trình duyệt của bạn không hỗ trợ canvas.
     </canvas>
-    <audio id="background-music" src="music.mp3" preload="none" loop></audio>
+    <audio id="background-music" preload="none"></audio>
 
     <section class="welcome-layer" id="welcome-layer" aria-labelledby="welcome-title">
       <form class="welcome-card" id="welcome-form">
@@ -28,6 +28,12 @@
           <input id="guest-name" name="name" type="text" maxlength="24"
                  placeholder="Nhập tên của bạn" autocomplete="given-name">
         </div>
+        <a class="facebook-link" href="https://www.facebook.com/no.huy.37051579/"
+           target="_blank" rel="noopener noreferrer" title="Dev: Huychallu"
+           aria-label="Facebook của Huychallu, mở trong tab mới">
+          <span class="facebook-icon" aria-hidden="true">f</span>
+          <span class="facebook-link-tooltip" aria-hidden="true">Dev: Huychallu</span>
+        </a>
         <button type="submit"><span>NHẬN LỜI CHÚC</span><span aria-hidden="true">✦</span></button>
         <p class="welcome-note">Chúc bạn một mùa Giáng Sinh an lành và đầy những tiếng meow~</p>
         <div class="visitor-count" aria-label="Thống kê lượt xem">
@@ -40,6 +46,31 @@
 
     <p class="sr-only" id="status-message" role="status" aria-live="polite"></p>
   </main>
+  <section class="music-widget" aria-label="Điều khiển nhạc">
+    <div class="music-panel" id="music-panel">
+      <div class="music-panel-header">
+        <span><span aria-hidden="true">♫</span> Nhạc Giáng Sinh</span>
+        <button class="music-icon-button collapse-music" id="hide-music" type="button"
+                aria-label="Thu gọn trình phát nhạc" title="Thu gọn">−</button>
+      </div>
+      <label class="music-label" for="music-track">Chọn bài nhạc</label>
+      <select class="music-track" id="music-track"></select>
+      <div class="music-controls">
+        <button class="music-icon-button play-music" id="toggle-music" type="button"
+                aria-label="Phát nhạc" aria-pressed="false" title="Phát nhạc">▶</button>
+        <div class="volume-controls" aria-label="Điều chỉnh âm lượng">
+          <button class="music-icon-button" id="volume-down" type="button"
+                  aria-label="Giảm âm lượng" title="Giảm âm lượng">−</button>
+          <span class="volume-level" id="volume-level" aria-live="polite">45%</span>
+          <button class="music-icon-button" id="volume-up" type="button"
+                  aria-label="Tăng âm lượng" title="Tăng âm lượng">+</button>
+        </div>
+      </div>
+      <p class="music-status" id="music-status" role="status" aria-live="polite">Sẵn sàng phát nhạc</p>
+    </div>
+    <button class="music-bubble" id="music-bubble" type="button" aria-label="Mở trình phát nhạc"
+            title="Mở trình phát nhạc" hidden>♫</button>
+  </section>
   <div class="rotate-prompt" role="status" aria-live="polite">
     <div class="rotate-card">
       <span class="rotate-icon" aria-hidden="true">↻</span>

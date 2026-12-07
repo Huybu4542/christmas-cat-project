@@ -144,6 +144,63 @@ body {
   font: 25px/1 "Segoe UI Symbol", "Segoe UI", sans-serif;
 }
 
+.facebook-link {
+  position: absolute;
+  z-index: 2;
+  bottom: 14px;
+  left: 14px;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  color: #fff;
+  background: #1877f2;
+  border: 2px solid rgba(255, 255, 255, .9);
+  border-radius: 50%;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, .34);
+  text-decoration: none;
+  transition: filter 160ms ease, transform 160ms ease;
+}
+
+.facebook-link:hover {
+  filter: brightness(1.1);
+  transform: scale(1.07);
+}
+
+.facebook-link:focus-visible {
+  outline: 2px solid #fff2ca;
+  outline-offset: 3px;
+}
+
+.facebook-icon {
+  padding-top: 4px;
+  font: 700 25px/1 Arial, sans-serif;
+}
+
+.facebook-link-tooltip {
+  position: absolute;
+  bottom: 50%;
+  left: calc(100% + 8px);
+  padding: 6px 9px;
+  color: #f9f3e7;
+  background: rgba(17, 29, 34, .96);
+  border: 1px solid rgba(243, 207, 135, .48);
+  border-radius: 8px;
+  box-shadow: 0 5px 16px rgba(0, 0, 0, .32);
+  font: 600 11px/1.2 "Segoe UI", sans-serif;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-4px, 50%);
+  transition: opacity 140ms ease, transform 140ms ease;
+  white-space: nowrap;
+}
+
+.facebook-link:hover .facebook-link-tooltip,
+.facebook-link:focus-visible .facebook-link-tooltip {
+  opacity: 1;
+  transform: translate(0, 50%);
+}
+
 .welcome-card input {
   flex: 1;
   width: 0;
@@ -252,6 +309,160 @@ body {
   display: none;
 }
 
+.music-widget {
+  position: fixed;
+  z-index: 20;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  left: max(18px, env(safe-area-inset-left));
+  width: min(320px, calc(100vw - 36px));
+  color: #f9f3e7;
+  font-family: "Segoe UI", sans-serif;
+}
+
+.music-panel {
+  padding: 14px;
+  background: linear-gradient(145deg, rgba(19, 51, 44, .96), rgba(17, 29, 34, .97));
+  border: 1px solid rgba(243, 207, 135, .58);
+  border-radius: 17px;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, .45), inset 0 1px rgba(255, 255, 255, .1);
+}
+
+.music-panel[hidden],
+.music-bubble[hidden] {
+  display: none;
+}
+
+.music-panel-header,
+.music-controls,
+.volume-controls {
+  display: flex;
+  align-items: center;
+}
+
+.music-panel-header,
+.music-controls {
+  justify-content: space-between;
+}
+
+.music-panel-header {
+  margin-bottom: 12px;
+  color: #f3d48f;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.music-panel-header > span > span {
+  margin-right: 6px;
+  font-size: 18px;
+}
+
+.music-label {
+  display: block;
+  margin-bottom: 6px;
+  color: #d7e2dc;
+  font-size: 12px;
+}
+
+.music-track {
+  width: 100%;
+  min-height: 38px;
+  padding: 0 10px;
+  color: #fff9eb;
+  background: rgba(5, 16, 18, .72);
+  border: 1px solid rgba(255, 240, 203, .25);
+  border-radius: 9px;
+  font: 13px "Segoe UI", sans-serif;
+}
+
+.music-track option {
+  color: #f9f3e7;
+  background: #19332f;
+}
+
+.music-controls {
+  margin-top: 12px;
+}
+
+.volume-controls {
+  gap: 8px;
+}
+
+.music-icon-button,
+.music-bubble {
+  display: grid;
+  place-items: center;
+  color: #f7e5b7;
+  background: rgba(5, 16, 18, .58);
+  border: 1px solid rgba(243, 207, 135, .38);
+  cursor: pointer;
+  transition: background 150ms ease, transform 150ms ease;
+}
+
+.music-icon-button {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  font: 700 17px/1 "Segoe UI", sans-serif;
+}
+
+.play-music {
+  color: #243b2f;
+  background: linear-gradient(135deg, #f8dfa3, #eabf6e);
+  border: 0;
+}
+
+.music-icon-button:hover,
+.music-bubble:hover {
+  background-color: rgba(239, 207, 131, .24);
+  transform: translateY(-1px);
+}
+
+.play-music:hover {
+  background: linear-gradient(135deg, #ffebba, #f3cb7c);
+}
+
+.music-icon-button:focus-visible,
+.music-bubble:focus-visible,
+.music-track:focus-visible {
+  outline: 2px solid #fff2ca;
+  outline-offset: 3px;
+}
+
+.volume-level {
+  min-width: 38px;
+  color: #f0d99e;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.music-status {
+  overflow: hidden;
+  margin: 10px 0 0;
+  color: rgba(232, 235, 222, .78);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.music-bubble {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  color: #263a2d;
+  background: linear-gradient(135deg, #f8dfa3, #eabf6e);
+  box-shadow: 0 8px 26px rgba(0, 0, 0, .42);
+  font: 700 24px/1 "Segoe UI Symbol", "Segoe UI", sans-serif;
+}
+
+.music-bubble.is-playing {
+  animation: music-bubble-pulse 1.8s ease-in-out infinite;
+}
+
+@keyframes music-bubble-pulse {
+  50% { box-shadow: 0 0 0 7px rgba(239, 207, 131, .16), 0 8px 26px rgba(0, 0, 0, .42); }
+}
+
 .rotate-card {
   max-width: 320px;
   padding: 28px;
@@ -322,6 +533,10 @@ body {
     padding: 24px;
     color: #f8f4ec;
     background: #15191f;
+  }
+
+  .music-widget {
+    display: none;
   }
 
   .rotate-icon {
